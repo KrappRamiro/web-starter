@@ -166,7 +166,10 @@ Each one cost time once in a site built this way. Site-specific traps go in
 
 **Template updates**
 
-- `copier update` leaves conflicts as `<<<<<<<` markers inside files. Files
+- `copier update` leaves conflicts as `<<<<<<<` markers inside files. A
+  conflict in a template file the site never edited comes from formatting
+  (sites made before web-starter v0.1.2): keep the "after updating" side,
+  then `npx prettier --write .`. Files
   the site owns (`docs/`, `DESIGN.md`, `src/og-cards.json`, the card design,
   the home page, the lockfile) are never overwritten, but if one is deleted,
   the next update creates it again: keep an empty file to drop one.
