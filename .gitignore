@@ -5,3 +5,4 @@ bootstrap/.terraform/
 bootstrap/*.tfstate*
 .devenv*
 .direnv/
+HANDOFF.md
