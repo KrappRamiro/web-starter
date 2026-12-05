@@ -23,5 +23,9 @@ Applied on 2026-12-05 from the thinkpad.
 
 ## State locking
 
-Not enabled yet: whether `use_lockfile = true` works on R2 is checked during
-the first demo deploy and recorded here.
+`use_lockfile = true` works on R2 (checked on 2026-12-05 with the demo
+site): OpenTofu writes `<key>.tflock` next to the state with a conditional
+put, and a second run that tries to take the lock gets 412
+PreconditionFailed ("Error acquiring the state lock"). Every site's backend
+has it on. A lock left behind by a killed run: `tofu force-unlock <ID>`, with
+the ID from the error.
