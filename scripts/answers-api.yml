@@ -1,0 +1,8 @@
+project_name: starter-api
+domain: example.com
+zone: example.com
+github_repo: KrappRamiro/starter-api
+language: en
+reads_api: true
+openapi_url: ./openapi.sample.json
+api_url: https://api.example.com

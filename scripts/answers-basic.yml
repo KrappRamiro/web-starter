@@ -1,0 +1,6 @@
+project_name: starter-basic
+domain: basic.example.com
+zone: example.com
+github_repo: KrappRamiro/starter-basic
+language: es-AR
+reads_api: false
