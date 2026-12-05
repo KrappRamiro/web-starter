@@ -1,0 +1,28 @@
+import type { Snapshot, SnapshotStore } from "./fetch-json";
+
+const SNAPSHOT_BASE = "https://{{ domain }}/__snapshot/v1";
+// One week as a fallback. Freshness is decided by `fetchedAt`, not by this TTL.
+const MAX_AGE_SECONDS = 604800;
+
+/** Keeps one snapshot per API path in the Worker's Cache API. */
+export function cacheSnapshotStore(cache: Cache): SnapshotStore {
+  const key = (path: string) => new Request(`${SNAPSHOT_BASE}${path}`);
+  return {
+    async get(path) {
+      const response = await cache.match(key(path));
+      if (!response) return null;
+      return (await response.json()) as Snapshot<unknown>;
+    },
+    async put(path, snapshot) {
+      await cache.put(
+        key(path),
+        new Response(JSON.stringify(snapshot), {
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": `max-age=${MAX_AGE_SECONDS}`,
+          },
+        }),
+      );
+    },
+  };
+}

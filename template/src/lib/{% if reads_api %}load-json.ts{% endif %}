@@ -1,0 +1,19 @@
+import { env } from "cloudflare:workers";
+import { fetchJson, type FetchJsonResult } from "./fetch-json";
+import { cacheSnapshotStore } from "./snapshot-cache";
+
+/** fetchJson wired to the Worker's vars (wrangler.jsonc) and cache. */
+export function loadJson<T>(
+  path: string,
+  parse: (body: unknown) => T | null,
+): Promise<FetchJsonResult<T> | null> {
+  return fetchJson(path, {
+    fetchImpl: fetch,
+    store: cacheSnapshotStore(caches.default),
+    baseUrl: env.API_URL,
+    freshSeconds: Number(env.API_FRESH_SECONDS),
+    timeoutMs: 2500,
+    now: new Date(),
+    parse,
+  });
+}

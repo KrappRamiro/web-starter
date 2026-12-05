@@ -1,0 +1,92 @@
+// Reads JSON from the API with a timeout, and keeps the last good answer in
+// the Worker's cache so a slow or down backend shows the last data instead of
+// an empty page. Taken from the club-vanta.com alters loader, made generic.
+
+export interface Snapshot<T> {
+  fetchedAt: string; // ISO
+  data: T;
+}
+
+export interface SnapshotStore {
+  get(key: string): Promise<Snapshot<unknown> | null>;
+  put(key: string, snapshot: Snapshot<unknown>): Promise<void>;
+}
+
+export interface FetchJsonDeps<T> {
+  fetchImpl: typeof fetch;
+  store: SnapshotStore;
+  baseUrl: string; // no trailing slash
+  freshSeconds: number; // how long a cached answer is served without asking
+  timeoutMs: number;
+  now: Date;
+  /** Keeps only the fields the site may show; null rejects the body. */
+  parse(body: unknown): T | null;
+}
+
+export type Source = "fresh-cache" | "backend" | "stale-cache";
+
+export interface FetchJsonResult<T> {
+  data: T;
+  source: Source;
+  /** True when the backend failed and this is the last good copy. */
+  stale: boolean;
+}
+
+async function readSnapshot<T>(
+  path: string,
+  deps: FetchJsonDeps<T>,
+): Promise<Snapshot<T> | null> {
+  try {
+    const snapshot = await deps.store.get(path);
+    if (!snapshot || typeof snapshot.fetchedAt !== "string") return null;
+    const data = deps.parse(snapshot.data);
+    return data === null ? null : { fetchedAt: snapshot.fetchedAt, data };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchFromBackend<T>(
+  path: string,
+  deps: FetchJsonDeps<T>,
+): Promise<T | null> {
+  // Called unbound: workerd's fetch throws "Illegal invocation" when `this`
+  // is `deps`.
+  const { fetchImpl } = deps;
+  try {
+    const response = await fetchImpl(`${deps.baseUrl}${path}`, {
+      signal: AbortSignal.timeout(deps.timeoutMs),
+    });
+    if (response.status !== 200) return null;
+    return deps.parse(await response.json());
+  } catch {
+    return null;
+  }
+}
+
+/** The data at `path`, or null when both the backend and the cache fail. */
+export async function fetchJson<T>(
+  path: string,
+  deps: FetchJsonDeps<T>,
+): Promise<FetchJsonResult<T> | null> {
+  const cached = await readSnapshot(path, deps);
+  if (cached) {
+    const ageMs = deps.now.getTime() - Date.parse(cached.fetchedAt);
+    if (ageMs >= 0 && ageMs < deps.freshSeconds * 1000) {
+      return { data: cached.data, source: "fresh-cache", stale: false };
+    }
+  }
+
+  const data = await fetchFromBackend(path, deps);
+  if (data !== null) {
+    try {
+      await deps.store.put(path, { fetchedAt: deps.now.toISOString(), data });
+    } catch {
+      // The data is good even if no copy could be kept.
+    }
+    return { data, source: "backend", stale: false };
+  }
+
+  if (cached) return { data: cached.data, source: "stale-cache", stale: true };
+  return null;
+}

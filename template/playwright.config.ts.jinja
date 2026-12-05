@@ -26,7 +26,9 @@ export default defineConfig({
     },
     {
       name: "mobile",
-      testIgnore: /visual\.spec\.ts/,
+      // Data states do not depend on the viewport, and the fake backend and
+      // the snapshot cache are shared: they run once, on desktop.
+      testIgnore: [/visual\.spec\.ts/, /data\.spec\.ts/],
       use: {
         browserName: "chromium",
         viewport: { width: 375, height: 812 },

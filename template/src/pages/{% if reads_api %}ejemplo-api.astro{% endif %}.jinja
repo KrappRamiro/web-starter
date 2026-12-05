@@ -1,0 +1,53 @@
+---
+// Example of a page that reads the API on every request. It shows the three
+// states every data section needs: data, empty and error. Replace it with
+// the site's real pages; keep the three states and their e2e tests.
+import Base from "../layouts/Base.astro";
+import type { components } from "../api/types";
+import { loadJson } from "../lib/load-json";
+
+export const prerender = false;
+
+type ItemList = components["schemas"]["ItemList"];
+
+function parseItems(body: unknown): ItemList | null {
+  if (typeof body !== "object" || body === null) return null;
+  const items = (body as { items?: unknown }).items;
+  if (!Array.isArray(items)) return null;
+  const names = items.map((i) =>
+    typeof i === "object" && i !== null ? (i as { name?: unknown }).name : null,
+  );
+  if (!names.every((n): n is string => typeof n === "string")) return null;
+  return { items: names.map((name) => ({ name })) };
+}
+
+const result = await loadJson("/items", parseItems);
+Astro.response.headers.set("Cache-Control", "public, max-age=60");
+---
+
+<Base
+  title="{{ 'Ejemplo de datos' if language == 'es-AR' else 'Data example' }}"
+  description="{{ 'Una página que lee la API.' if language == 'es-AR' else 'A page that reads the API.' }}"
+  card="home"
+>
+  <main>
+    <h1>{{ 'Ejemplo de datos' if language == 'es-AR' else 'Data example' }}</h1>
+    {
+      result === null ? (
+        <p data-state="error">
+          {{ 'No pudimos cargar los datos. Probá de nuevo en un rato.' if language == 'es-AR' else 'The data could not be loaded. Try again in a while.' }}
+        </p>
+      ) : result.data.items.length === 0 ? (
+        <p data-state="empty">
+          {{ 'Todavía no hay nada para mostrar.' if language == 'es-AR' else 'Nothing to show yet.' }}
+        </p>
+      ) : (
+        <ul data-state={result.stale ? "stale" : "data"}>
+          {result.data.items.map((item) => (
+            <li>{item.name}</li>
+          ))}
+        </ul>
+      )
+    }
+  </main>
+</Base>

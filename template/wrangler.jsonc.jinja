@@ -6,9 +6,11 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
   "preview_urls": true,
-  "observability": { "enabled": true },
-  // Unknown paths get the designed src/pages/404.astro with status 404.
-  "assets": { "not_found_handling": "404-page" },{% if reads_api %}
+  "observability": { "enabled": true },{% if not reads_api %}
+  // A fully static site has no on-demand route, so nothing but the asset
+  // layer answers unknown paths: this serves the designed 404 page. Remove it
+  // the day a page sets `prerender = false`, or that page answers 404 too.
+  "assets": { "not_found_handling": "404-page" },{% endif %}{% if reads_api %}
   "vars": {
     "API_URL": "{{ api_url }}",
     "API_FRESH_SECONDS": "900",

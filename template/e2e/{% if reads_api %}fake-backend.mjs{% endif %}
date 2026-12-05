@@ -1,0 +1,59 @@
+// Stand-in for the API during e2e tests. Listens on 127.0.0.1:4599.
+//   GET  /<path>               answers with e2e/fixtures/<scenario>/<path>.json
+//   POST /__scenario/<name>    switches the scenario
+// Scenarios: with-data, empty, down (503 on every path), slow (answers after
+// the site's timeout).
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+
+export const BACKEND_PORT = 4599;
+const SCENARIOS = ["with-data", "empty", "down", "slow"];
+const SLOW_MS = 4000;
+const FIXTURES = new URL("./fixtures/", import.meta.url);
+let scenario = "with-data";
+
+function send(res, status, body, type = "application/json") {
+  res.writeHead(status, { "Content-Type": type });
+  res.end(body);
+}
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
+
+  if (req.method === "POST" && url.pathname.startsWith("/__scenario/")) {
+    const name = url.pathname.slice("/__scenario/".length);
+    if (!SCENARIOS.includes(name)) {
+      return send(res, 400, `unknown scenario ${name}`, "text/plain");
+    }
+    scenario = name;
+    return send(res, 200, JSON.stringify({ scenario }));
+  }
+
+  if (req.method === "GET" && url.pathname === "/__health") {
+    return send(res, 200, JSON.stringify({ scenario }));
+  }
+
+  if (req.method !== "GET") return send(res, 405, "", "text/plain");
+  if (scenario === "down") return send(res, 503, "unavailable", "text/plain");
+
+  const fixture = scenario === "slow" ? "with-data" : scenario;
+  let body;
+  try {
+    body = await readFile(
+      new URL(`${fixture}${url.pathname}.json`, FIXTURES),
+      "utf8",
+    );
+  } catch {
+    return send(res, 404, "not found", "text/plain");
+  }
+  if (scenario === "slow") {
+    const timer = setTimeout(() => send(res, 200, body), SLOW_MS);
+    res.on("close", () => clearTimeout(timer));
+    return;
+  }
+  send(res, 200, body);
+});
+
+server.listen(BACKEND_PORT, "127.0.0.1", () => {
+  console.log(`fake backend on http://127.0.0.1:${BACKEND_PORT}`);
+});

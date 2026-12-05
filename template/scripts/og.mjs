@@ -16,22 +16,39 @@ export const MAX_BYTES = 300 * 1024;
 // Used only while DESIGN.md names no font yet.
 const FALLBACK_FAMILY = "Atkinson Hyperlegible Next";
 
+// Fontsource answers over the network; a short outage should not fail a
+// build, so each request gets three tries.
+async function fetchWithRetry(url, tries = 3) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const response = await fetch(url);
+      if (response.ok) return response;
+      throw new Error(`${url}: HTTP ${response.status}`);
+    } catch (error) {
+      if (attempt >= tries) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
+    }
+  }
+}
+
 const slugify = (family) => family.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 async function fontData(family, weight) {
   const cacheDir = join("node_modules", ".cache", "og-fonts");
   const file = join(cacheDir, `${slugify(family)}-${weight}.woff`);
   if (existsSync(file)) return readFileSync(file);
-  const meta = await fetch(
-    `https://api.fontsource.org/v1/fonts/${slugify(family)}`,
-  ).then((r) => (r.ok ? r.json() : Promise.reject(new Error(family))));
+  const meta = await (
+    await fetchWithRetry(
+      `https://api.fontsource.org/v1/fonts/${slugify(family)}`,
+    )
+  ).json();
   const pick = meta.weights.includes(weight)
     ? weight
     : meta.weights.reduce((a, b) =>
         Math.abs(b - weight) < Math.abs(a - weight) ? b : a,
       );
   const url = meta.variants[String(pick)].normal.latin.url.woff;
-  const data = Buffer.from(await (await fetch(url)).arrayBuffer());
+  const data = Buffer.from(await (await fetchWithRetry(url)).arrayBuffer());
   mkdirSync(cacheDir, { recursive: true });
   writeFileSync(file, data);
   return data;

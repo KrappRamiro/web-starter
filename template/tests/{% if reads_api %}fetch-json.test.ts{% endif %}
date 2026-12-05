@@ -1,0 +1,113 @@
+import { describe, expect, test } from "vitest";
+import {
+  fetchJson,
+  type FetchJsonDeps,
+  type Snapshot,
+  type SnapshotStore,
+} from "../src/lib/fetch-json";
+
+type Data = { items: string[] };
+const NOW = new Date("2026-12-05T12:00:00Z");
+const parse = (body: unknown): Data | null =>
+  typeof body === "object" &&
+  body !== null &&
+  Array.isArray((body as Data).items)
+    ? { items: (body as Data).items }
+    : null;
+
+function memoryStore(initial?: Snapshot<unknown>): SnapshotStore & {
+  saved: Map<string, Snapshot<unknown>>;
+} {
+  const saved = new Map<string, Snapshot<unknown>>();
+  if (initial) saved.set("/items", initial);
+  return {
+    saved,
+    get: async (key) => saved.get(key) ?? null,
+    put: async (key, snapshot) => {
+      saved.set(key, snapshot);
+    },
+  };
+}
+
+function deps(
+  fetchImpl: typeof fetch,
+  store: SnapshotStore,
+  freshSeconds = 0,
+): FetchJsonDeps<Data> {
+  return {
+    fetchImpl,
+    store,
+    baseUrl: "https://api.example.com",
+    freshSeconds,
+    timeoutMs: 50,
+    now: NOW,
+    parse,
+  };
+}
+
+const ok = (body: unknown) => async () =>
+  new Response(JSON.stringify(body), { status: 200 });
+const down = async () => new Response("no", { status: 503 });
+const hang: typeof fetch = (_input, init) =>
+  new Promise((_resolve, reject) =>
+    init?.signal?.addEventListener("abort", () =>
+      reject(new DOMException("timeout", "TimeoutError")),
+    ),
+  );
+
+describe("fetchJson", () => {
+  test("returns backend data and keeps a snapshot", async () => {
+    const store = memoryStore();
+    const result = await fetchJson("/items", deps(ok({ items: ["a"] }), store));
+    expect(result).toEqual({
+      data: { items: ["a"] },
+      source: "backend",
+      stale: false,
+    });
+    expect(store.saved.get("/items")?.data).toEqual({ items: ["a"] });
+  });
+
+  test("a fresh snapshot is served without asking the backend", async () => {
+    const store = memoryStore({
+      fetchedAt: NOW.toISOString(),
+      data: { items: ["c"] },
+    });
+    const result = await fetchJson("/items", deps(down, store, 900));
+    expect(result).toEqual({
+      data: { items: ["c"] },
+      source: "fresh-cache",
+      stale: false,
+    });
+  });
+
+  test("falls back to the last snapshot, marked stale, when the backend is down", async () => {
+    const store = memoryStore({
+      fetchedAt: "2026-12-01T00:00:00Z",
+      data: { items: ["old"] },
+    });
+    const result = await fetchJson("/items", deps(down, store));
+    expect(result).toEqual({
+      data: { items: ["old"] },
+      source: "stale-cache",
+      stale: true,
+    });
+  });
+
+  test("a backend slower than the timeout counts as down", async () => {
+    const store = memoryStore({
+      fetchedAt: "2026-12-01T00:00:00Z",
+      data: { items: ["old"] },
+    });
+    expect((await fetchJson("/items", deps(hang, store)))?.stale).toBe(true);
+  });
+
+  test("null when the backend fails and there is no snapshot", async () => {
+    expect(await fetchJson("/items", deps(down, memoryStore()))).toBeNull();
+  });
+
+  test("a body that does not parse is treated as a failure", async () => {
+    expect(
+      await fetchJson("/items", deps(ok({ nope: 1 }), memoryStore())),
+    ).toBeNull();
+  });
+});
