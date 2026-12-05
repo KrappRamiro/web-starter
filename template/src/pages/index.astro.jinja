@@ -1,0 +1,18 @@
+---
+// Placeholder. The new-website skill replaces it once the mocks are
+// approved. It has no visual direction on purpose: start from the mocks,
+// not from this page.
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+  title="{{ project_name }}"
+  description="{{ 'Sitio en construcción.' if language == 'es-AR' else 'Site under construction.' }}"
+>
+  <main>
+    <h1>{{ project_name }}</h1>
+    <p>
+      {{ 'Sitio en construcción. Seguí el método de la skill new-website antes de diseñar.' if language == 'es-AR' else 'Site under construction. Follow the new-website skill before designing.' }}
+    </p>
+  </main>
+</Base>

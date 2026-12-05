@@ -1,0 +1,33 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "{{ project_name }}",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-11-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": true,
+  "observability": { "enabled": true },{% if reads_api %}
+  "vars": {
+    "API_URL": "{{ api_url }}",
+    "API_FRESH_SECONDS": "900",
+  },
+  // Pull request Previews (.github/workflows/preview.yml). They inherit no
+  // vars from the top level, so they repeat them.
+  "previews": {
+    "vars": {
+      "API_URL": "{{ api_url }}",
+      "API_FRESH_SECONDS": "900",
+    },
+  },{% endif %}
+  "env": {
+    // Only for e2e tests: build with CLOUDFLARE_ENV=e2e.{% if reads_api %} The site talks to
+    // the fake backend (e2e/fake-backend.mjs) and never serves a fresh copy
+    // from cache.{% endif %}
+    "e2e": {{ '{' }}{% if reads_api %}
+      "vars": {
+        "API_URL": "http://127.0.0.1:4599",
+        "API_FRESH_SECONDS": "0",
+      },
+    {% endif %}{{ '}' }},
+  },
+}

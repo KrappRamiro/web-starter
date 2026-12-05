@@ -3,3 +3,5 @@ node_modules/
 .direnv/
 bootstrap/.terraform/
 bootstrap/*.tfstate*
+.devenv*
+.direnv/
