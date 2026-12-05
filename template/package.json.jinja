@@ -19,7 +19,8 @@
     "design:lint": "design.md lint DESIGN.md",
     "test": "vitest",
     "test:run": "TZ=UTC vitest run",
-    "test:e2e": "rm -rf .wrangler/state/v3/cache && npm run og && CLOUDFLARE_ENV=e2e astro build && TZ=UTC playwright test"{% if reads_api %},
+    "test:e2e": "rm -rf .wrangler/state/v3/cache && npm run og && CLOUDFLARE_ENV=e2e astro build && TZ=UTC playwright test --project desktop --project mobile",
+    "test:visual": "npm run og && CLOUDFLARE_ENV=e2e astro build && TZ=UTC playwright test --project visual"{% if reads_api %},
     "generate:api": "openapi-typescript ${OPENAPI_SOURCE:-{{ openapi_url }}} -o src/api/types.ts && prettier --write src/api/types.ts"{% endif %}
   },
   "dependencies": {

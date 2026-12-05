@@ -36,6 +36,12 @@ export default defineConfig({
         hasTouch: true,
       },
     },
+    {
+      // Only through `npm run test:visual`.
+      name: "visual",
+      testMatch: /visual\.spec\.ts/,
+      use: { browserName: "chromium" },
+    },
   ],
   webServer: [{% if reads_api %}
     {

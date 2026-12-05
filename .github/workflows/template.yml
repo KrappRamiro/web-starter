@@ -1,0 +1,69 @@
+name: Template
+
+# Renders the template in both variants and runs every check of the result,
+# inside devenv so Playwright uses the Nix-built Chromium.
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  render:
+    name: Render ${{ matrix.variant }} and run its checks
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [basic, api]
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: cachix/install-nix-action@v31
+      - uses: cachix/cachix-action@v16
+        with:
+          name: devenv
+      - name: Install devenv
+        run: nix profile add nixpkgs#devenv
+
+      - name: Render
+        run: devenv shell -- scripts/render.sh ${{ matrix.variant }} "$RUNNER_TEMP/site" HEAD
+
+      # The rendered site has its own devenv.nix: the same one a real site
+      # runs in CI.
+      - name: Check, unit tests, build, e2e
+        working-directory: ${{ runner.temp }}/site
+        run: |
+          for step in check test:run build test:e2e; do
+            devenv shell -- npm run "$step"
+          done
+
+  update:
+    name: copier update from the previous tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: cachix/install-nix-action@v31
+      - name: Update test
+        run: |
+          git config --global user.name ci
+          git config --global user.email ci@example.com
+          previous="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+          if [ -z "$previous" ]; then
+            echo "::notice::No tag yet, nothing to update from."
+            exit 0
+          fi
+          scripts/test-update.sh "$previous"
+
+  actionlint:
+    name: Lint workflows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - run: nix run nixpkgs#actionlint
