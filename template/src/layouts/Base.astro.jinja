@@ -50,21 +50,17 @@ const beacon = analytics.token
         true,
       );
     </script>
-    {
-      FONT_VARIABLES.map((cssVariable) => (
-        <Font cssVariable={cssVariable} preload />
-      ))
-    }
-    {
-      beacon && (
-        <script
-          is:inline
-          defer
-          src="https://static.cloudflareinsights.com/beacon.min.js"
-          data-cf-beacon={beacon}
-        />
-      )
-    }
+    {FONT_VARIABLES.map((cssVariable) => (
+      <Font cssVariable={cssVariable} preload />
+    ))}
+    {beacon && (
+      <script
+        is:inline
+        defer
+        src="https://static.cloudflareinsights.com/beacon.min.js"
+        data-cf-beacon={beacon}
+      />
+    )}
   </head>
   <body>
     <slot />

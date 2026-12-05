@@ -53,7 +53,9 @@ jobs:
         run: |
           git config --global user.name ci
           git config --global user.email ci@example.com
-          previous="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+          # The tag before this commit, so a tagged commit is not tested
+          # against itself.
+          previous="$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)"
           if [ -z "$previous" ]; then
             echo "::notice::No tag yet, nothing to update from."
             exit 0

@@ -4,14 +4,15 @@ import astro from "eslint-plugin-astro";
 
 export default [
   {
-    ignores: [{% if reads_api %}
-      "src/api/types.ts",{% endif %}
+{% if reads_api %}    ignores: [
+      "src/api/types.ts",
       "dist/",
       ".astro/",
       ".wrangler/",
       "node_modules/",
     ],
-  },
+{% else %}    ignores: ["dist/", ".astro/", ".wrangler/", "node_modules/"],
+{% endif %}  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...astro.configs.recommended,

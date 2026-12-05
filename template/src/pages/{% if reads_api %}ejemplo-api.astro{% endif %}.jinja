@@ -23,31 +23,30 @@ function parseItems(body: unknown): ItemList | null {
 
 const result = await loadJson("/items", parseItems);
 Astro.response.headers.set("Cache-Control", "public, max-age=60");
+
+// The page's text lives here, so its length never changes how the markup
+// below wraps (a template update then merges without conflicts).
+const text = {
+  title: "{{ 'Ejemplo de datos' if language == 'es-AR' else 'Data example' }}",
+  description: "{{ 'Una página que lee la API.' if language == 'es-AR' else 'A page that reads the API.' }}",
+  error: "{{ 'No pudimos cargar los datos. Probá de nuevo en un rato.' if language == 'es-AR' else 'The data could not be loaded. Try again in a while.' }}",
+  empty: "{{ 'Todavía no hay nada para mostrar.' if language == 'es-AR' else 'Nothing to show yet.' }}",
+};
 ---
 
-<Base
-  title="{{ 'Ejemplo de datos' if language == 'es-AR' else 'Data example' }}"
-  description="{{ 'Una página que lee la API.' if language == 'es-AR' else 'A page that reads the API.' }}"
-  card="home"
->
+<Base title={text.title} description={text.description} card="home">
   <main>
-    <h1>{{ 'Ejemplo de datos' if language == 'es-AR' else 'Data example' }}</h1>
-    {
-      result === null ? (
-        <p data-state="error">
-          {{ 'No pudimos cargar los datos. Probá de nuevo en un rato.' if language == 'es-AR' else 'The data could not be loaded. Try again in a while.' }}
-        </p>
-      ) : result.data.items.length === 0 ? (
-        <p data-state="empty">
-          {{ 'Todavía no hay nada para mostrar.' if language == 'es-AR' else 'Nothing to show yet.' }}
-        </p>
-      ) : (
-        <ul data-state={result.stale ? "stale" : "data"}>
-          {result.data.items.map((item) => (
-            <li>{item.name}</li>
-          ))}
-        </ul>
-      )
-    }
+    <h1>{text.title}</h1>
+    {result === null ? (
+      <p data-state="error">{text.error}</p>
+    ) : result.data.items.length === 0 ? (
+      <p data-state="empty">{text.empty}</p>
+    ) : (
+      <ul data-state={result.stale ? "stale" : "data"}>
+        {result.data.items.map((item) => (
+          <li>{item.name}</li>
+        ))}
+      </ul>
+    )}
   </main>
 </Base>

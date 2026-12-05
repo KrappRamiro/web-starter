@@ -32,8 +32,27 @@ cd "$outdir"
 # drops what this variant does not use; the site commits the result so its
 # own CI can use npm ci.
 npm install --no-audit --no-fund
-# Line breaks in rendered files depend on the answers (names, languages), so
-# the rendered output is formatted once here, as the skill does.
+# Files the template keeps updating must come out of Copier already
+# formatted: every site runs Prettier once after copying, and any change
+# Prettier makes there turns into a conflict on the next `copier update`.
+# Site-owned files (_skip_if_exists) are never updated, so they may differ.
+mapfile -t skip < <(sed -n '/^_skip_if_exists:/,/^[^ #]/s/^  - //p' "$root/copier.yml")
+unformatted=()
+while IFS= read -r file; do
+  owned=1
+  for pattern in "${skip[@]}"; do
+    # shellcheck disable=SC2053 # the pattern is a glob on purpose
+    [[ "$file" == $pattern ]] && owned=0
+  done
+  [ "$owned" = 1 ] && unformatted+=("$file")
+done < <(npx prettier --list-different . || true)
+if [ "${#unformatted[@]}" -gt 0 ]; then
+  echo "render.sh: Prettier would change these template files:" >&2
+  printf '  %s\n' "${unformatted[@]}" >&2
+  echo "Format their .jinja source so the rendered output is Prettier-clean." >&2
+  exit 1
+fi
+# Then format the site-owned files, as the skill does.
 npx prettier --write . >/dev/null
 git init -q -b main
 git add -A

@@ -1,0 +1,6 @@
+# Conflicts that `copier update` from a given tag is known to leave, one line
+# per tag: "<tag> <file> [<file>...]". Before v0.1.2, template files were not
+# Prettier-clean, so each site's first Prettier run diverged from them. Fix:
+# keep the "after updating" side, then run `npx prettier --write .`.
+v0.1.0 infra/README.md src/layouts/Base.astro
+v0.1.1 infra/README.md

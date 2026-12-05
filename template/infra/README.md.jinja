@@ -6,13 +6,18 @@ Cloudflare dashboard. The code of the Worker is uploaded by `wrangler deploy`
 (`.github/workflows/deploy.yml`); OpenTofu only creates the empty Worker and
 its domains.
 
-| Resource | What for |
-| --- | --- |
-| `cloudflare_worker.site` | The Worker `{{ project_name }}` (name, observability, Preview URLs) |
-| `cloudflare_workers_custom_domain.site` | `{{ domain }}` points to the Worker |{% if is_apex %}
-| `cloudflare_workers_custom_domain.www` | `www.{{ domain }}` points to the Worker |
-| `cloudflare_ruleset.www_redirect` | 301 from `www.{{ domain }}` to `{{ domain }}` at the edge |{% endif %}
-| `cloudflare_web_analytics_site.site` | Cookieless Web Analytics for `{{ domain }}`; the site loads the beacon itself |
+Resources (a list, not a table: table columns pad to the longest cell, so
+every rename would reformat the whole table and conflict on `copier update`):
+
+- `cloudflare_worker.site`: the Worker `{{ project_name }}` (name,
+  observability, Preview URLs).
+- `cloudflare_workers_custom_domain.site`: `{{ domain }}` points to the Worker.{% if is_apex %}
+- `cloudflare_workers_custom_domain.www`: `www.{{ domain }}` points to the
+  Worker.
+- `cloudflare_ruleset.www_redirect`: 301 from `www.{{ domain }}` to
+  `{{ domain }}` at the edge.{% endif %}
+- `cloudflare_web_analytics_site.site`: cookieless Web Analytics for this
+  hostname; the site loads the beacon itself.
 
 State: R2 bucket `krapp-tofu-state`, key `sites/{{ project_name }}/terraform.tfstate`,
 created once per account by `bootstrap/` in the web-starter repo. Commit
@@ -31,13 +36,14 @@ export R2_ACCESS_KEY_ID="..."       # R2 > Manage API tokens > Object Read & Wri
 export R2_SECRET_ACCESS_KEY="..."
 ```
 
-Token permissions: Account > Workers Scripts > Edit, Account > Workers R2
-Storage > Edit, Account > Account Settings > Edit (Web Analytics sites), Zone > Zone > Read, Zone >
-DNS > Edit, Zone > Workers Routes > Edit, for the zone `{{ zone }}`.{% if is_apex %}
-The www redirect also needs Zone > Single Redirect (or Dynamic URL Redirects)
-> Edit.{% endif %} Cloudflare has no permission named after Web Analytics: its
-API answers 403 "Authentication error" until the token has Account Settings
-Edit.
+Token permissions, for the zone `{{ zone }}`:
+
+- Account: Workers Scripts Edit, Workers R2 Storage Edit, Account Settings
+  Edit. Cloudflare has no permission named after Web Analytics; its API
+  answers 403 "Authentication error" until the token has Account Settings
+  Edit.
+- Zone: Zone Read, DNS Edit, Workers Routes Edit.{% if is_apex %} The www redirect
+  also needs Single Redirect (or Dynamic URL Redirects) Edit.{% endif %}
 
 R2 speaks the S3 protocol and OpenTofu's `s3` backend reads the standard
 `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` names; `.envrc.local` maps

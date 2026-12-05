@@ -14,6 +14,9 @@ command -v copier >/dev/null || copier=(nix run nixpkgs#copier --)
 "${copier[@]}" copy --defaults --vcs-ref "$from" \
   --data-file "$root/scripts/answers-basic.yml" "$root" "$outdir"
 cd "$outdir"
+# What the new-website skill does after copying: install and format.
+npm install --no-audit --no-fund >/dev/null 2>&1
+npx prettier --write . >/dev/null
 git init -q -b main
 git add -A
 git -c user.name=t -c user.email=t@example.com commit -q -m "render $from"
@@ -26,10 +29,18 @@ git -c user.name=t -c user.email=t@example.com commit -qam "site work"
 
 "${copier[@]}" update --defaults --vcs-ref HEAD --conflict inline
 
-if grep -rIl '^<<<<<<< ' --exclude-dir=node_modules --exclude-dir=.git .; then
-  echo "test-update: conflict markers after copier update" >&2
-  exit 1
-fi
+known="$(sed -n "s/^$from //p" "$root/scripts/known-update-conflicts")"
+unexpected=0
+while IFS= read -r file; do
+  file="${file#./}"
+  if [[ " $known " == *" $file "* ]]; then
+    echo "test-update: known conflict in $file (scripts/known-update-conflicts)"
+  else
+    echo "test-update: conflict markers in $file" >&2
+    unexpected=1
+  fi
+done < <(grep -rIl '^<<<<<<< ' --exclude-dir=node_modules --exclude-dir=.git . || true)
+[ "$unexpected" = 0 ] || exit 1
 grep -q 'A trap only this site has.' docs/site.md
 grep -q 'primary: "#111111"' DESIGN.md
-echo "test-update: $from -> HEAD applied without conflicts"
+echo "test-update: $from -> HEAD applied with no unexpected conflicts"
