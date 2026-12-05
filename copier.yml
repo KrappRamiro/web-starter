@@ -15,6 +15,7 @@ _skip_if_exists:
   - docs/**
   - DESIGN.md
   - src/styles/tokens.css
+  - src/design.generated.ts
   - src/pages/index.astro
   - tests/anti-ai-look.exceptions.ts
   - .envrc.local

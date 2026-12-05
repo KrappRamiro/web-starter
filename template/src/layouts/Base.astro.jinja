@@ -1,4 +1,6 @@
 ---
+import { Font } from "astro:assets";
+import { FONT_VARIABLES } from "../design.generated";
 import "../styles/tokens.css";
 import "../styles/base.css";
 
@@ -17,6 +19,7 @@ const { title, description } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {FONT_VARIABLES.map((cssVariable) => <Font cssVariable={cssVariable} preload />)}
   </head>
   <body>
     <slot />

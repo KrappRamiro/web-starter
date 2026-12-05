@@ -7,9 +7,9 @@
 
 body {
   margin: 0;
-  background: var(--color-bg, Canvas);
-  color: var(--color-fg, CanvasText);
-  font-family: var(--font-body, system-ui), sans-serif;
+  background: var(--color-neutral, Canvas);
+  color: var(--color-primary, CanvasText);
+  font-family: var(--type-body-family, system-ui), sans-serif;
 }
 
 :focus-visible {
