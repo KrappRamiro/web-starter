@@ -5,9 +5,10 @@
   "version": "0.0.0",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "og": "node scripts/og.mjs",
+    "build": "npm run og && astro build",
     "preview": "astro preview",
-    "deploy": "astro build && wrangler deploy",
+    "deploy": "npm run build && wrangler deploy",
     "typecheck": "astro check",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -17,11 +18,12 @@
     "design:lint": "design.md lint DESIGN.md",
     "test": "vitest",
     "test:run": "TZ=UTC vitest run",
-    "test:e2e": "CLOUDFLARE_ENV=e2e astro build && TZ=UTC playwright test"{% if reads_api %},
+    "test:e2e": "npm run og && CLOUDFLARE_ENV=e2e astro build && TZ=UTC playwright test"{% if reads_api %},
     "generate:api": "openapi-typescript ${OPENAPI_SOURCE:-{{ openapi_url }}} -o src/api/types.ts && prettier --write src/api/types.ts"{% endif %}
   },
   "dependencies": {
     "@astrojs/cloudflare": "13.7.0",
+    "@astrojs/sitemap": "3.7.7",
     "astro": "6.4.8"
   },
   "devDependencies": {
@@ -30,6 +32,7 @@
     "@eslint/js": "10.0.1",
     "@google/design.md": "0.4.0",
     "@playwright/test": "1.64.1",
+    "@resvg/resvg-js": "2.6.2",
     "@types/node": "24.19.4",
     "@typescript-eslint/parser": "8.74.0",
     "eslint": "10.15.0",
@@ -38,6 +41,7 @@
     "openapi-typescript": "7.13.0",{% endif %}
     "prettier": "3.10.1",
     "prettier-plugin-astro": "1.1.2",
+    "satori": "0.64.3",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "vitest": "5.1.1",

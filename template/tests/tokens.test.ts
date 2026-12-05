@@ -5,7 +5,7 @@ import {
   fontVariable,
   readDesign,
   readFrontMatter,
-  renderFontModule,
+  renderDesignModule,
   renderTokens,
 } from "../scripts/design.mjs";
 
@@ -48,7 +48,7 @@ describe("design tokens", () => {
       renderTokens(design),
     );
     expect(readFileSync("src/design.generated.ts", "utf8")).toBe(
-      renderFontModule(design),
+      renderDesignModule(design),
     );
   });
 });

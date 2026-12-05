@@ -72,12 +72,17 @@ export function fontFamilies(design) {
   return [...families];
 }
 
-/** Source of src/design.generated.ts: the font variables Base.astro loads. */
-/** @param {Record<string, any>} design */
-export function renderFontModule(design) {
+/**
+ * Source of src/design.generated.ts: the font variables Base.astro loads and
+ * the theme color for the browser chrome (the neutral background).
+ * @param {Record<string, any>} design
+ */
+export function renderDesignModule(design) {
   const vars = fontFamilies(design).map((family) => fontVariable(family));
+  const theme = design.colors?.neutral ?? null;
   return (
     "// Generated from DESIGN.md by `npm run tokens`. Do not edit by hand.\n" +
-    `export const FONT_VARIABLES = ${JSON.stringify(vars)} as const;\n`
+    `export const FONT_VARIABLES = ${JSON.stringify(vars)} as const;\n` +
+    `export const THEME_COLOR: string | null = ${JSON.stringify(theme)};\n`
   );
 }

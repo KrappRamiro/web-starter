@@ -1,5 +1,6 @@
 ---
 import { Font } from "astro:assets";
+import SocialMeta from "../components/SocialMeta.astro";
 import { FONT_VARIABLES } from "../design.generated";
 import "../styles/tokens.css";
 import "../styles/base.css";
@@ -7,9 +8,11 @@ import "../styles/base.css";
 interface Props {
   title: string;
   description: string;
+  /** Key of the page's link preview card in src/og-cards.json. */
+  card: string;
 }
 
-const { title, description } = Astro.props;
+const { title, description, card } = Astro.props;
 ---
 
 <!doctype html>
@@ -19,7 +22,12 @@ const { title, description } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    {FONT_VARIABLES.map((cssVariable) => <Font cssVariable={cssVariable} preload />)}
+    <SocialMeta title={title} description={description} card={card} />
+    {
+      FONT_VARIABLES.map((cssVariable) => (
+        <Font cssVariable={cssVariable} preload />
+      ))
+    }
   </head>
   <body>
     <slot />

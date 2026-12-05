@@ -1,0 +1,17 @@
+---
+// Served by Workers static assets for any unknown path, with status 404
+// (`assets.not_found_handling` in wrangler.jsonc). Design it with the rest
+// of the site: a bare 404 is one of the first things that looks unfinished.
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+  title="{{ 'Página no encontrada' if language == 'es-AR' else 'Page not found' }}"
+  description="{{ 'Esta página no existe.' if language == 'es-AR' else 'This page does not exist.' }}"
+  card="404"
+>
+  <main>
+    <h1>{{ 'Esta página no existe' if language == 'es-AR' else 'This page does not exist' }}</h1>
+    <p><a href="/">{{ 'Volver al inicio' if language == 'es-AR' else 'Back to the home page' }}</a></p>
+  </main>
+</Base>

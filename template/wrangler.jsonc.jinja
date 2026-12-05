@@ -6,7 +6,9 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
   "preview_urls": true,
-  "observability": { "enabled": true },{% if reads_api %}
+  "observability": { "enabled": true },
+  // Unknown paths get the designed src/pages/404.astro with status 404.
+  "assets": { "not_found_handling": "404-page" },{% if reads_api %}
   "vars": {
     "API_URL": "{{ api_url }}",
     "API_FRESH_SECONDS": "900",
