@@ -18,9 +18,9 @@ fi
 copier=(copier)
 command -v copier >/dev/null || copier=(nix run nixpkgs#copier --)
 
-# Without a ref, Copier renders the working tree, uncommitted edits included.
-ref_args=()
-[ -n "$ref" ] && ref_args=(--vcs-ref "$ref")
+# Without --vcs-ref Copier renders the latest tag, not the working tree.
+# HEAD renders the working tree, uncommitted and untracked files included.
+ref_args=(--vcs-ref "${ref:-HEAD}")
 
 "${copier[@]}" copy --defaults "${ref_args[@]}" \
   --data-file "$root/scripts/answers-$variant.yml" \

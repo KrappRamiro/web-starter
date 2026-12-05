@@ -37,7 +37,7 @@ jobs:
       - name: Check, unit tests, build, e2e
         working-directory: ${{ runner.temp }}/site
         run: |
-          for step in check test:run build test:e2e; do
+          for step in check test:run build check:bindings test:e2e; do
             devenv shell -- npm run "$step"
           done
 

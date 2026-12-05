@@ -139,6 +139,17 @@ Each one cost time once in a site built this way. Site-specific traps go in
 - Static pages do not run middleware at request time: their headers come
   from `public/_headers`, on-demand pages get the same ones from
   `src/middleware.ts`.
+- In `public/_headers`, a header set by two matching rules is joined with a
+  comma (`max-age=0, ..., max-age=31536000, immutable`). A `Cache-Control`
+  under `/*` needs `! Cache-Control` in the more specific rule. It also stops
+  the adapter from adding its own `/_astro/*` immutable rule.
+- A CSP console error about an inline script that calls
+  `/cdn-cgi/challenge-platform/` only in production comes from the zone's
+  Bot Fight Mode (JavaScript Detections), not from the site. Keep
+  `no-transform` in every page's `Cache-Control`
+  (`src/lib/security-headers.ts`): it stops that injection. It also stops
+  Web Analytics' automatic setup, so the beacon is a script tag in
+  `Base.astro`, fed by `src/analytics.json`.
 - Satori (the link preview cards) sizes boxes as content-box: keep
   `boxSizing: "border-box"` on padded boxes or the last line leaves the
   image.

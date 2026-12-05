@@ -6,3 +6,4 @@ bootstrap/*.tfstate*
 .devenv*
 .direnv/
 HANDOFF.md
+.playwright-mcp/
