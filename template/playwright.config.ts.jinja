@@ -40,7 +40,9 @@ export default defineConfig({
       // Only through `npm run test:visual`.
       name: "visual",
       testMatch: /visual\.spec\.ts/,
-      use: { browserName: "chromium" },
+      // Pages that move on their own (typing text, sliding rows) give a
+      // different screenshot each run; with reduced motion they hold still.
+      use: { browserName: "chromium", reducedMotion: "reduce" },
     },
   ],
   webServer: [{% if reads_api %}
