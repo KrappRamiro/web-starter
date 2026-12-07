@@ -105,6 +105,13 @@ Each one cost time once in a site built this way. Site-specific traps go in
 
 - Running `npx playwright test` directly reuses the last build: run
   `npm run test:e2e`, or new pages return 404.
+- A page wider than the screen on phones goes unnoticed (`overflow-x:
+  clip`), but `scrollIntoView` shifts it sideways and Playwright fails with
+  "`<header>` intercepts pointer events". Check
+  `document.documentElement.scrollWidth` first.
+- Text that paints late, or that a script rebuilds with new nodes, becomes
+  the Largest Contentful Paint and can drop Lighthouse performance below
+  0.9. Measure it with a `largest-contentful-paint` `PerformanceObserver`.
 - Find leftover processes with `pgrep -x workerd`, never `pgrep -f workerd`
   or `pkill -f workerd`: those match the shell whose command mentions
   workerd and kill it. The e2e teardown already stops the ones it started.
@@ -119,6 +126,12 @@ Each one cost time once in a site built this way. Site-specific traps go in
 
 **Accessibility and CSS**
 
+- Text that starts grey and lights up on scroll must pass AA while grey:
+  Lighthouse measures it without reduced motion, even when axe runs with
+  it.
+- A `<script is:inline>` inside a slot does not get a CSP hash, and the
+  browser blocks it without a visible error. Hash a fixed script in the
+  frontmatter and pass it to `Astro.csp?.insertScriptHash()`.
 - axe checks the contrast of `aria-hidden` text too. Draw decorative words
   with a pseudo-element and empty alt text (`content: "Sí" / ""`).
 - Build composed strings in the frontmatter, not as adjacent `{}`

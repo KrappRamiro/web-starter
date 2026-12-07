@@ -9,6 +9,9 @@ import { sitemapPaths } from "./helpers";
 const WIDTHS = [375, 1280, 1440, 2560];
 
 test("every page looks like its baseline", async ({ page, request }) => {
+  // Every page at four widths, full page: well over the default 30 s once a
+  // site has a few pages.
+  test.setTimeout(240_000);
   for (const path of await sitemapPaths(request)) {
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
